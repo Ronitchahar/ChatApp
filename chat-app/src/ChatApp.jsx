@@ -4,6 +4,7 @@ export default function ChatApp() {
 
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState([]);
+  const [status, setStatus] = useState("Connecting...");
 
   const socketRef = useRef(null);
 
@@ -11,14 +12,18 @@ export default function ChatApp() {
     socketRef.current = new WebSocket("wss://echo.websocket.org");
 
     socketRef.current.onopen = () => {
-      setMessages((prevMessages) => [...prevMessages, "Connected to server"]);
+      setStatus("Connected");
     };
 
     socketRef.current.onmessage = (event) => {
       setMessages((prevMessages) => [...prevMessages, event.data]);
     };
 
-    socketRef.current.onerror = (error) => {
+    socketRef.current.onclose = () => {
+      setStatus("Disconnected");
+    };
+
+    socketRef.current.onerror = () => {
       setMessages((prevMessages) => [...prevMessages, "Connection error"]);
     };
 
@@ -39,9 +44,21 @@ export default function ChatApp() {
 
   };
 
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter') {
+      sendMessage();
+    }
+  };
+
+  const clearChat = () => {
+    setMessages([]);
+  };
+
   return (
     <div className="chat-container">
       <h2>Real-Time Chat</h2>
+
+      <span data-testid="connection-status">{status}</span>
 
       <div className="chat-box">
         {messages.map((msg, index) => (
@@ -49,14 +66,21 @@ export default function ChatApp() {
         ))}
       </div>
 
-      <input
-        data-testid="chat-input"
-        value={input}
-        onChange={(e) => setInput(e.target.value)}
-      />
+      <div className="chat-input-container">
+        <input
+          data-testid="chat-input"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
+        />
 
-      <button data-testid="send-button" onClick={sendMessage}>
-        Send
+        <button data-testid="send-button" onClick={sendMessage}>
+          Send
+        </button>
+      </div>
+
+      <button data-testid="clear-button" className="clear-button" onClick={clearChat}>
+        Clear Chat
       </button>
     </div>
   );
